@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroWatch | EEG Review</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #e8edf7;
+    background: #0b1020;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #0b1020;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 5%;
+    border-bottom: 1px solid #263047;
+}
+
+.brand {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+}
+
+.brand span { color: #8b9cff; }
+
+.badge {
+    border: 1px solid #355d52;
+    color: #8ee1c0;
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+main {
+    max-width: 1200px;
+    margin: 38px auto;
+    padding: 0 24px;
+}
+
+h1 {
+    font-size: clamp(28px, 4vw, 42px);
+    letter-spacing: -1.3px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #99a6bd;
+    margin-bottom: 30px;
+    line-height: 1.6;
+}
+
+.card {
+    background: #141b2e;
+    border: 1px solid #27334b;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 22px;
+}
+
+.card h2 {
+    font-size: 17px;
+    margin-top: 0;
+}
+
+.upload-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+input[type="file"] {
+    flex: 1;
+    min-width: 230px;
+    padding: 12px;
+    border: 1px dashed #53617c;
+    border-radius: 10px;
+    color: #cbd5e7;
+    background: #10172a;
+}
+
+button, .download {
+    border: 0;
+    background: #8795ff;
+    color: #10152b;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-weight: 750;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.status {
+    margin-top: 16px;
+    color: #aab6ce;
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.metric {
+    padding: 20px;
+    border-radius: 12px;
+    background: #1a233a;
+    min-width: 0;
+}
+
+.metric-label {
+    color: #aab6ce;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.metric-value {
+    font-size: 25px;
+    font-weight: 800;
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+
+.primary-result {
+    border-color: #5968b9;
+}
+
+.primary-label {
+    color: #a8b3ff;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.result-description {
+    color: #bac5d9;
+    line-height: 1.6;
+    font-size: 13px;
+    margin-top: 18px;
+}
+
+details {
+    border-top: 1px solid #2b354d;
+    margin-top: 24px;
+    padding-top: 16px;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: 750;
+    padding: 8px 0;
+    color: #c4ccff;
+    line-height: 1.5;
+}
+
+summary:hover { color: #ffffff; }
+
+.comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.model-card {
+    background: #1a233a;
+    border: 1px solid #303c56;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.model-card h3 {
+    font-size: 15px;
+    margin-top: 0;
+}
+
+.model-card p {
+    font-size: 13px;
+    color: #aab6ce;
+    line-height: 1.6;
+}
+
+.model-score {
+    font-size: 26px;
+    font-weight: 800;
+    margin: 12px 0;
+}
+
+.rf-color { color: #6dd6b0; }
+.ann-color { color: #ffbd8b; }
+.ensemble-color { color: #a8b3ff; }
+
+.chart-wrap {
+    position: relative;
+    height: 330px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th, td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #2b354d;
+    white-space: nowrap;
+}
+
+th {
+    color: #aab6ce;
+    position: sticky;
+    top: 0;
+    background: #141b2e;
+}
+
+.flag {
+    color: #ffbd8b;
+    font-weight: 700;
+}
+
+.empty {
+    color: #99a6bd;
+    padding: 22px 0;
+}
+
+.notice {
+    color: #bac5d9;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.recording-info {
+    white-space: pre-line;
+}
+
+.hidden { display: none !important; }
+
+.footer {
+    text-align: center;
+    color: #71809d;
+    font-size: 12px;
+    padding: 10px 0 30px;
+    line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    header { padding: 20px; }
+    main { padding: 0 16px; }
+    .chart-wrap { height: 260px; }
+    .comparison-grid { grid-template-columns: 1fr; }
+    .card { padding: 18px; }
+    .metric { padding: 15px; }
+    .metric-value { font-size: 21px; }
+}
+
+@media (max-width: 420px) {
+    .metrics { grid-template-columns: 1fr 1fr; gap: 9px; }
+    .brand { font-size: 19px; }
+    .badge { font-size: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">Neuro<span>Watch</span></div>
+    <div class="badge">RESEARCH PROTOTYPE</div>
+</header>
+
+<main>
+    <h1>EEG Seizure Review</h1>
+
+    <p class="subtitle">
+        Analyze EEG recordings and highlight candidate windows that may
+        warrant further review using a Random Forest and ANN ensemble.
+    </p>
+
+    <section class="card">
+        <h2>Upload EEG recording</h2>
+
+        <form id="uploadForm">
+            <div class="upload-row">
+                <input
+                    id="edfFile"
+                    name="edf_file"
+                    type="file"
+                    accept=".edf"
+                    required
+                >
+                <button id="analyzeButton" type="submit">
+                    Analyze recording
+                </button>
+            </div>
+        </form>
+
+        <div id="status" class="status" role="status" aria-live="polite">
+            Select an EDF file to begin.
+        </div>
+    </section>
+
+    <section id="dashboard" class="hidden">
+
+        <!-- Primary ensemble result -->
+        <section class="card primary-result">
+            <div class="primary-label">Primary result · Ensemble model</div>
+            <h2>EEG Review Summary</h2>
+
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">Maximum ensemble probability</div>
+                    <div id="ensembleScore" class="metric-value ensemble-color">—</div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Review status</div>
+                    <div id="ensembleStatus" class="metric-value">—</div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Windows analyzed</div>
+                    <div id="windows" class="metric-value">—</div>
+                </div>
+
+                <div class="metric">
+                    <div class="metric-label">Windows flagged</div>
+                    <div id="flagged" class="metric-value">—</div>
+                </div>
+            </div>
+
+            <p class="result-description">
+                The ensemble averages the seizure probabilities produced by
+                Random Forest and the artificial neural network. Flagged
+                windows are candidates for review, not confirmed seizures.
+            </p>
+
+            <!-- Individual model results are hidden until expanded -->
+            <details>
+                <summary>Compare Individual Models — Random Forest &amp; ANN</summary>
+
+                <div class="comparison-grid">
+                    <div class="model-card">
+                        <h3 class="rf-color">Random Forest</h3>
+                        <div class="metric-label">Maximum probability in this recording</div>
+                        <div id="rfScore" class="model-score rf-color">—</div>
+                        <p id="rfStatus">Prediction summary will appear here.</p>
+                    </div>
+
+                    <div class="model-card">
+                        <h3 class="ann-color">Artificial Neural Network (ANN)</h3>
+                        <div class="metric-label">Maximum probability in this recording</div>
+                        <div id="annScore" class="model-score ann-color">—</div>
+                        <p id="annStatus">Prediction summary will appear here.</p>
+                    </div>
+                </div>
+
+                <p id="modelComparisonNote" class="notice">
+                    Individual model scores will appear after analysis.
+                </p>
+            </details>
+        </section>
+
+        <!-- General recording metrics -->
+        <div class="metrics">
+            <div class="metric">
+                <div class="metric-label">Duration analyzed</div>
+                <div id="duration" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+                <div class="metric-label">Sampling rate</div>
+                <div id="samplingRate" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+                <div class="metric-label">EEG channels</div>
+                <div id="channelCount" class="metric-value">—</div>
+            </div>
+
+            <div class="metric">
+                <div class="metric-label">Review threshold</div>
+                <div id="threshold" class="metric-value">—</div>
+            </div>
+        </div>
+
+        <!-- Probability chart -->
+        <section class="card" style="margin-top:22px">
+            <h2>Model Probability Timeline</h2>
+
+            <p class="notice">
+                Each point represents a five-second window. The ensemble
+                determines the review flag; individual model curves are
+                available for comparison. The dashed line marks the
+                exploratory review threshold.
+            </p>
+
+            <div class="chart-wrap">
+                <canvas id="probabilityChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Review intervals -->
+        <section class="card">
+            <h2>Review Intervals</h2>
+
+            <p class="notice">
+                These intervals exceeded the ensemble review threshold.
+                They are model-generated candidates, not confirmed seizures.
+            </p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Start (s)</th>
+                            <th>End (s)</th>
+                            <th>Ensemble</th>
+                            <th>Random Forest</th>
+                            <th>ANN</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody"></tbody>
+                </table>
+            </div>
+
+            <p>
+                <a class="download" href="/api/download">
+                    Download predictions CSV
+                </a>
+            </p>
+        </section>
+
+                <!-- SHAP Explainability -->
+                <section class="card" id="shapPanel">
+                    <h2>Model Explainability — SHAP</h2>
+        
+                    <p class="notice">
+                        SHAP shows which input features contributed to the
+                        Random Forest's prediction for one selected EEG window.
+                        Positive contributions push the model output higher;
+                        negative contributions push it lower.
+                    </p>
+        
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="metric-label">Explained model</div>
+                            <div class="metric-value" style="font-size:19px">
+                                Random Forest
+                            </div>
+                        </div>
+        
+                        <div class="metric">
+                            <div class="metric-label">Window start</div>
+                            <div id="shapStart" class="metric-value">—</div>
+                        </div>
+        
+                        <div class="metric">
+                            <div class="metric-label">Window end</div>
+                            <div id="shapEnd" class="metric-value">—</div>
+                        </div>
+        
+                        <div class="metric">
+                            <div class="metric-label">RF probability</div>
+                            <div id="shapProbability"
+                                 class="metric-value rf-color">—</div>
+                        </div>
+                    </div>
+        
+                    <div id="shapStatus" class="status">
+                        SHAP explanation will appear after analysis.
+                    </div>
+        
+                    <div id="shapCharts" class="hidden">
+                        <div class="comparison-grid">
+        
+                            <div class="model-card">
+                                <h3 class="rf-color">
+                                    Features Increasing Model Output
+                                </h3>
+        
+                                <p>
+                                    Positive SHAP values indicate contributions
+                                    towards a higher seizure-class output.
+                                </p>
+        
+                                <div class="chart-wrap">
+                                    <canvas id="shapPositiveChart"></canvas>
+                                </div>
+                            </div>
+        
+                            <div class="model-card">
+                                <h3 class="ann-color">
+                                    Features Decreasing Model Output
+                                </h3>
+        
+                                <p>
+                                    Negative SHAP values indicate contributions
+                                    towards a lower seizure-class output.
+                                </p>
+        
+                                <div class="chart-wrap">
+                                    <canvas id="shapNegativeChart"></canvas>
+                                </div>
+                            </div>
+        
+                        </div>
+        
+                        <p class="notice" id="shapNote"></p>
+                    </div>
+                </section>
+        
+                <!-- Recording information -->
+                <section class="card">
+                    <h2>Recording Information</h2>
+                    <div id="recordingInfo" class="notice recording-info"></div>
+                </section>
+    </section>
+
+    <div class="footer">
+        NeuroWatch · EEG review research prototype<br>
+        Not intended for diagnosis or independent clinical decision-making.
+    </div>
+</main>
+
+<script>
+const form = document.getElementById("uploadForm");
+const button = document.getElementById("analyzeButton");
+const statusBox = document.getElementById("status");
+const dashboard = document.getElementById("dashboard");
+
+let chart = null;
+let shapPositiveChart = null;
+let shapNegativeChart = null;
+
+
+function renderShapExplanation(explanation) {
+    const status = document.getElementById("shapStatus");
+    const charts = document.getElementById("shapCharts");
+
+    charts.classList.add("hidden");
+
+    document.getElementById("shapStart").textContent = "—";
+    document.getElementById("shapEnd").textContent = "—";
+    document.getElementById("shapProbability").textContent = "—";
+    document.getElementById("shapNote").textContent = "";
+
+    if (shapPositiveChart) {
+        shapPositiveChart.destroy();
+        shapPositiveChart = null;
+    }
+
+    if (shapNegativeChart) {
+        shapNegativeChart.destroy();
+        shapNegativeChart = null;
+    }
+
+    if (!explanation || !explanation.available) {
+        status.textContent =
+            explanation?.message ||
+            "No SHAP explanation was returned for this recording.";
+        return;
+    }
+
+    const positive = explanation.positive_contributions || [];
+    const negative = explanation.negative_contributions || [];
+
+    document.getElementById("shapStart").textContent =
+        `${Number(explanation.start_seconds).toFixed(0)} s`;
+
+    document.getElementById("shapEnd").textContent =
+        `${Number(explanation.end_seconds).toFixed(0)} s`;
+
+    document.getElementById("shapProbability").textContent =
+        `${(Number(explanation.rf_probability) * 100).toFixed(2)}%`;
+
+    status.textContent =
+        `Explaining Random Forest window ${explanation.window}. ` +
+        `The window spans ${explanation.start_seconds}–` +
+        `${explanation.end_seconds} seconds.`;
+
+    document.getElementById("shapNote").textContent =
+        explanation.note ||
+        "SHAP describes model behaviour and does not establish medical causality.";
+
+    charts.classList.remove("hidden");
+
+    function createShapChart(canvasId, items) {
+        const canvas = document.getElementById(canvasId);
+
+        if (!items.length) {
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return null;
+        }
+
+        // Reverse the list so the largest contribution appears at the top.
+        const ordered = [...items].reverse();
+
+        return new Chart(canvas, {
+            type: "bar",
+
+            data: {
+                labels: ordered.map(item => item.feature),
+
+                datasets: [{
+                    label: "SHAP value",
+                    data: ordered.map(item => item.shap_value),
+                    backgroundColor: ordered.map(item =>
+                        item.shap_value >= 0
+                            ? "rgba(109, 214, 176, 0.8)"
+                            : "rgba(255, 189, 139, 0.8)"
+                    ),
+                    borderWidth: 0
+                }]
+            },
+
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+
+                    tooltip: {
+                        callbacks: {
+                            label: context =>
+                                `SHAP value: ${Number(context.raw).toFixed(6)}`
+                        }
+                    }
+                },
+
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: "SHAP contribution",
+                            color: "#aab6ce"
+                        },
+
+                        ticks: {
+                            color: "#aab6ce"
+                        },
+
+                        grid: {
+                            color: "#27334b"
+                        }
+                    },
+
+                    y: {
+                        ticks: {
+                            color: "#e8edf7"
+                        },
+
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    shapPositiveChart = createShapChart(
+        "shapPositiveChart",
+        positive
+    );
+
+    shapNegativeChart = createShapChart(
+        "shapNegativeChart",
+        negative
+    );
+
+    if (!positive.length && !negative.length) {
+        status.textContent +=
+            " No non-zero contributions were returned for display.";
+    }
+}
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const file = document.getElementById("edfFile").files[0];
+
+    if (!file) {
+        statusBox.textContent = "Please select an EDF file.";
+        return;
+    }
+
+    button.disabled = true;
+    statusBox.textContent =
+        "Analyzing the recording. Larger EDF files may take a little while.";
+
+    dashboard.classList.add("hidden");
+
+    try {
+        const body = new FormData();
+        body.append("edf_file", file);
+
+        const response = await fetch("/api/analyze", {
+            method: "POST",
+            body
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Analysis failed.");
+        }
+
+        renderDashboard(data);
+        dashboard.classList.remove("hidden");
+        statusBox.textContent = "Analysis complete.";
+
+    } catch (error) {
+        statusBox.textContent = "Error: " + error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+
+function formatPercent(value, decimals = 1) {
+    return (Number(value) * 100).toFixed(decimals) + "%";
+}
+function renderDashboard(data) {
+        const summary = data.summary;
+        const rows = data.results || [];
+        renderShapExplanation(data.shap_explanation);
+
+        if (rows.length === 0) {
+            throw new Error("The server returned no prediction windows.");
+        }
+
+        const maxEnsemble = Math.max(
+         ...rows.map(row => Number(row.seizure_probability))
+        );
+
+        const maxRF = Math.max(
+            ...rows.map(row => Number(row.rf_probability))
+        );
+
+        const maxANN = Math.max(
+            ...rows.map(row => Number(row.ann_probability))
+        );
+
+    // Main ensemble result
+    document.getElementById("ensembleScore").textContent =
+        formatPercent(maxEnsemble);
+
+    document.getElementById("ensembleStatus").textContent =
+        Number(summary.flagged_windows) > 0
+            ? "Review flagged"
+            : "No windows flagged";
+
+    document.getElementById("windows").textContent =
+        Number(summary.windows_analyzed).toLocaleString();
+
+    document.getElementById("flagged").textContent =
+        Number(summary.flagged_windows).toLocaleString();
+
+    // Individual model comparison
+    document.getElementById("rfScore").textContent =
+        formatPercent(maxRF);
+
+    document.getElementById("annScore").textContent =
+        formatPercent(maxANN);
+
+    const rfFlagged = rows.filter(
+        row => Number(row.rf_probability) >= Number(summary.threshold)
+    ).length;
+
+    const annFlagged = rows.filter(
+        row => Number(row.ann_probability) >= Number(summary.threshold)
+    ).length;
+
+    document.getElementById("rfStatus").textContent =
+        `${rfFlagged.toLocaleString()} windows exceed the displayed threshold.`;
+
+    document.getElementById("annStatus").textContent =
+        `${annFlagged.toLocaleString()} windows exceed the displayed threshold.`;
+
+    document.getElementById("modelComparisonNote").textContent =
+        "These are predictions for this uploaded recording, not the " +
+        "held-out test-set evaluation metrics. Individual model counts " +
+        "use the same numerical threshold for reference.";
+
+    // Recording metrics
+    document.getElementById("duration").textContent =
+        (Number(summary.duration_seconds) / 60).toFixed(1) + " min";
+
+    document.getElementById("samplingRate").textContent =
+        Number(summary.sampling_rate).toLocaleString() + " Hz";
+
+    document.getElementById("channelCount").textContent =
+        Number(summary.channel_count).toString();
+
+    document.getElementById("threshold").textContent =
+        formatPercent(summary.threshold, 0);
+
+    document.getElementById("recordingInfo").textContent =
+        `Duration: ${(Number(summary.duration_seconds) / 60).toFixed(2)} minutes\n` +
+        `EEG channels: ${summary.channel_count}\n` +
+        `Sampling rate: ${summary.sampling_rate} Hz\n` +
+        `Window length: 5 seconds\n` +
+        `Ensemble review threshold: ${formatPercent(summary.threshold, 0)}\n` +
+        `Mean ensemble probability: ${formatPercent(summary.mean_probability, 2)}`;
+
+    // Probability chart
+    const ctx = document.getElementById("probabilityChart");
+
+    if (chart) {
+        chart.destroy();
+    }
+
+    chart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: rows.map(
+                row => (Number(row.start_seconds) / 60).toFixed(2)
+            ),
+            datasets: [
+                {
+                    label: "Ensemble",
+                    data: rows.map(row => row.seizure_probability),
+                    borderColor: "#8795ff",
+                    backgroundColor: "rgba(135,149,255,0.10)",
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: true,
+                    tension: 0
+                },
+                {
+                    label: "Random Forest",
+                    data: rows.map(row => row.rf_probability),
+                    borderColor: "#6dd6b0",
+                    borderWidth: 1.3,
+                    pointRadius: 0,
+                    fill: false,
+                    tension: 0
+                },
+                {
+                    label: "ANN",
+                    data: rows.map(row => row.ann_probability),
+                    borderColor: "#ffbd8b",
+                    borderWidth: 1.3,
+                    pointRadius: 0,
+                    fill: false,
+                    tension: 0
+                },
+                {
+                    label: "Review threshold",
+                    data: rows.map(() => summary.threshold),
+                    borderColor: "#e7a5ff",
+                    borderDash: [6, 5],
+                    borderWidth: 1.5,
+                    pointRadius: 0,
+                    fill: false
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                intersect: false,
+                mode: "index"
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: "Time (minutes)",
+                        color: "#aab6ce"
+                    },
+                    ticks: {
+                        maxTicksLimit: 12,
+                        color: "#aab6ce"
+                    },
+                    grid: {
+                        color: "#27334b"
+                    }
+                },
+                y: {
+                    min: 0,
+                    max: 1,
+                    title: {
+                        display: true,
+                        text: "Probability",
+                        color: "#aab6ce"
+                    },
+                    ticks: {
+                        color: "#aab6ce",
+                        callback: value => (value * 100) + "%"
+                    },
+                    grid: {
+                        color: "#27334b"
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    labels: {
+                        color: "#e8edf7"
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: context =>
+                            `${context.dataset.label}: ` +
+                            formatPercent(context.parsed.y, 2)
+                    }
+                }
+            }
+        }
+    });
+
+    // Flagged ensemble intervals
+    const tbody = document.getElementById("resultsBody");
+    tbody.replaceChildren();
+
+    const flaggedRows = rows.filter(
+        row => Number(row.flagged_for_review) === 1
+    );
+
+    if (flaggedRows.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+
+        td.colSpan = 6;
+        td.className = "empty";
+        td.textContent =
+            "No windows exceeded the ensemble review threshold.";
+
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+    }
+
+    flaggedRows.forEach(row => {
+        const tr = document.createElement("tr");
+
+        const values = [
+            Number(row.start_seconds).toFixed(0),
+            Number(row.end_seconds).toFixed(0),
+            formatPercent(row.seizure_probability),
+            formatPercent(row.rf_probability),
+            formatPercent(row.ann_probability),
+            "Flagged for review"
+        ];
+
+        values.forEach((value, index) => {
+            const td = document.createElement("td");
+            td.textContent = value;
+
+            if (index === 5) {
+                td.className = "flag";
+            }
+
+            tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+    });
+}
+</script>
+
+</body>
+</html>
