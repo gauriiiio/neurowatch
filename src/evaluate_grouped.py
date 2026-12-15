@@ -70,22 +70,20 @@ def event_metrics(frame, probabilities, annotation_lookup):
                 detected += 1
                 delays.append(max(0.0, float(ends[hits[0]] - seizure_start)))
 
-        # Count each contiguous run of positive windows outside seizure intervals
-        # as one false alarm. Adjacent windows in a detected seizure run are not
-        # counted as separate alarms.
+        # A contiguous positive run is an alarm. Count it as false when its
+        # onset occurs outside a seizure interval, even if it later spans a seizure.
         run_start = None
         for index, is_positive in enumerate(predicted):
             if is_positive and run_start is None:
                 run_start = index
             is_last = index == len(predicted) - 1
             if run_start is not None and (not is_positive or is_last):
-                run_end = index if (is_positive and is_last) else index - 1
-                run_midpoints = midpoints[run_start : run_end + 1]
-                overlaps_seizure = any(
-                    np.any((run_midpoints >= seizure_start) & (run_midpoints < seizure_end))
+                alarm_start = midpoints[run_start]
+                starts_during_seizure = any(
+                    seizure_start <= alarm_start < seizure_end
                     for seizure_start, seizure_end in intervals
                 )
-                if not overlaps_seizure:
+                if not starts_during_seizure:
                     false_alarm_count += 1
                 run_start = None
 
