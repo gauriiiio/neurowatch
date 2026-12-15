@@ -1,0 +1,2 @@
+model,threshold,sensitivity,precision,F2,average_precision,seizures_detected,seizures_total,false_alarms_per_hour,mean_detection_delay_seconds
+ann_trailing_mean3,0.69,0.4318181818181818,1.0,0.48717948717948717,0.7760326801858163,2,2,0.0,57.0
